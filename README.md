@@ -4,16 +4,23 @@ A small Express API that sends and verifies one-time passcodes (OTPs) over Whats
 
 WhatsApp connectivity is handled by [Baileys](https://github.com/WhiskeySockets/Baileys), which talks to WhatsApp directly over a WebSocket (no headless browser). This is an **unofficial** integration — it works by linking a real WhatsApp account as a secondary device, not through Meta's official Business Platform. See [Limitations](#limitations) before using this for anything beyond a personal project or prototype.
 
+Written in TypeScript (strict mode, ESM), source in `src/`, compiled output in `dist/`.
+
 ## Setup
 
 ```bash
 npm install
+npm run build
 npm start
 ```
+
+For local development without a separate build step, `npm run dev` runs `src/index.ts` directly via [tsx](https://github.com/privatenumber/tsx) with file watching. `npm run typecheck` runs the compiler in check-only mode (no output), useful in CI.
 
 On first run, a QR code prints to the terminal. Scan it from **WhatsApp on your phone → Linked Devices → Link a Device**. The session is saved to `.baileys_auth/` so you won't need to scan (or pair) again on subsequent starts (unless you log out from the phone, or `.baileys_auth/` is deleted / doesn't persist across restarts on your host).
 
 If you'd rather not scan a QR — e.g. running on a headless server, or just typing a code is easier than photographing a terminal — set `WHATSAPP_PAIRING_PHONE` to the number you're linking (digits only, with country code, no `+`). On first run the server prints a short pairing code instead of a QR block; enter it under **WhatsApp → Linked Devices → Link a Device → Link with phone number instead**. This is still a one-time manual step on your phone (WhatsApp doesn't allow linking without some action on the device either way), it just replaces the QR image with a code.
+
+If a pairing attempt is abandoned before the code is entered on the phone, partial session data still gets written to `.baileys_auth/`, and the next start can fail to reconnect (`Connection Closed`, immediate `logged out`) instead of offering a fresh code. If that happens, stop the server, delete `.baileys_auth/`, and start again for a clean pairing attempt.
 
 ### Environment variables
 

@@ -1,30 +1,30 @@
-const express = require("express");
-const { isReady, sendWhatsAppMessage } = require("./lib/whatsappClient");
-const { normalizePhone } = require("./lib/phone");
-const {
+import express, { type Request, type Response } from "express";
+import { isReady, sendWhatsAppMessage } from "./lib/whatsappClient.js";
+import { normalizePhone } from "./lib/phone.js";
+import {
   issueOtp,
   clearOtp,
   verifyOtp,
   getResendCooldownRemaining,
   OTP_TTL_MS,
-} = require("./lib/otp");
+} from "./lib/otp.js";
 
 const app = express();
 app.use(express.json());
 
-const otpMessage = (otp) =>
+const otpMessage = (otp: string): string =>
   `Your verification code is ${otp}. It expires in ${OTP_TTL_MS / 60000} minutes. Do not share this code with anyone.`;
 
-app.get("/api/status", (req, res) => {
+app.get("/api/status", (_req: Request, res: Response) => {
   res.json({ whatsappReady: isReady() });
 });
 
-app.post("/api/otp/send", async (req, res) => {
-  let phone;
+app.post("/api/otp/send", async (req: Request, res: Response) => {
+  let phone: string;
   try {
-    phone = normalizePhone(req.body.phone);
+    phone = normalizePhone(req.body?.phone);
   } catch (error) {
-    return res.status(400).json({ success: false, message: error.message });
+    return res.status(400).json({ success: false, message: (error as Error).message });
   }
 
   if (!isReady()) {
@@ -45,20 +45,21 @@ app.post("/api/otp/send", async (req, res) => {
     await sendWhatsAppMessage(phone, otpMessage(otp));
   } catch (error) {
     clearOtp(phone);
-    return res.status(502).json({ success: false, message: error.message });
+    return res.status(502).json({ success: false, message: (error as Error).message });
   }
 
   res.json({ success: true, message: "OTP sent" });
+  return;
 });
 
-app.post("/api/otp/verify", (req, res) => {
-  const { phone: rawPhone, otp } = req.body;
+app.post("/api/otp/verify", (req: Request, res: Response) => {
+  const { phone: rawPhone, otp } = req.body ?? {};
 
-  let phone;
+  let phone: string;
   try {
     phone = normalizePhone(rawPhone);
   } catch (error) {
-    return res.status(400).json({ success: false, message: error.message });
+    return res.status(400).json({ success: false, message: (error as Error).message });
   }
 
   if (!otp || typeof otp !== "string") {
@@ -71,9 +72,10 @@ app.post("/api/otp/verify", (req, res) => {
   }
 
   res.json({ success: true, verified: true });
+  return;
 });
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 app.listen(PORT, () => {
   console.log(`OTP API listening on port ${PORT}`);
 });

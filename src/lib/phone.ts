@@ -1,6 +1,6 @@
-const { parsePhoneNumberFromString } = require("libphonenumber-js");
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 
-function normalizePhone(raw) {
+export function normalizePhone(raw: unknown): string {
   if (typeof raw !== "string") {
     throw new Error("Phone number is required");
   }
@@ -12,5 +12,3 @@ function normalizePhone(raw) {
 
   return phoneNumber.number.slice(1); // E.164 minus the leading "+", for the WhatsApp JID
 }
-
-module.exports = { normalizePhone };
